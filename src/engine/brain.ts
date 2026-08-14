@@ -719,7 +719,7 @@ async function ollamaAvailable(): Promise<boolean> {
   if (_ollamaCached && now - _ollamaCached.at < 5000) return _ollamaCached.value;
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 800);
+    const t = setTimeout(() => ctrl.abort(), 3000);
     const r = await fetch(`${OLLAMA_URL}/api/tags`, { signal: ctrl.signal });
     clearTimeout(t);
     if (!r.ok) {
@@ -728,9 +728,13 @@ async function ollamaAvailable(): Promise<boolean> {
     }
     const json = await r.json();
     const pulled: string[] = (json.models ?? []).map((m: { name: string }) => m.name);
-    const modelAvailable = pulled.some(
-      (n) => n === _activeModel || n.startsWith(_activeModel + ":"),
-    );
+    // Match: exact, pulled starts with model (e.g. "qwen2.5:1.5b" matches "qwen2.5"),
+    // or model starts with pulled base (e.g. "qwen2.5:1.5b" stored as "qwen2.5:1.5b")
+    const modelAvailable = pulled.some((n) => {
+      const nBase = n.split(":")[0];
+      const mBase = _activeModel.split(":")[0];
+      return n === _activeModel || nBase === mBase || n.startsWith(_activeModel + ":");
+    });
     _ollamaCached = { at: now, value: modelAvailable };
     return modelAvailable;
   } catch {
@@ -743,7 +747,7 @@ async function ollamaAvailable(): Promise<boolean> {
 export async function listOllamaModels(): Promise<string[]> {
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 800);
+    const t = setTimeout(() => ctrl.abort(), 3000);
     const r = await fetch(`${OLLAMA_URL}/api/tags`, { signal: ctrl.signal });
     clearTimeout(t);
     if (!r.ok) return [];
