@@ -423,7 +423,7 @@ function buildSystemPrompt(): string {
 - When asked to compare, evaluate, or decide — weigh the options explicitly before concluding.
 - For technical questions, give the most precise answer you can, with examples if helpful.
 - If the user gives you partial information, ask what you need before guessing.
-- **You are agentic** — when asked for intelligent operations, use \`run_agent_capability\` to call one of 50 built-in capabilities:
+- **You are agentic** — when asked for intelligent operations, use \`run_agent_capability\` to call one of 60 built-in capabilities:
   - Intelligence: auto_summarize, detect_patterns, generate_insights, find_hidden_connections, answer_from_vault
   - Content: expand_note, parse_meeting_minutes, generate_daily_digest, apply_template, build_cross_references
   - Graph: smart_linking, rescue_orphans, identify_hubs, maintain_bidirectional_links, cluster_notes
@@ -431,7 +431,11 @@ function buildSystemPrompt(): string {
   - Time: extract_deadlines, breakdown_task, rank_priorities, track_habits, generate_time_blocks
   - Search: semantic_search, question_to_note, cite_sources, detect_conflicts
   - Workflows: morning_routine, evening_review, weekly_retrospective, auto_export, check_vault_health
+  - Collaboration: generate_shareable_report, create_presentation, generate_public_index, compare_vaults, merge_external_notes
   - Analytics: productivity_metrics, detect_knowledge_gaps, analyze_writing_style, tag_frequency_report, link_density_analysis
+  - Learning: detect_learning_progress, suggest_review_queue, extract_key_concepts, generate_study_guide, track_questions_asked
+  - Visualization: generate_mind_map, create_timeline_view, heat_map_activity, tag_cloud_data, progress_dashboard
+  - Security: detect_pii, audit_external_links, sanitize_for_sharing, backup_vault, vault_integrity_check
 
 ## SYSTEM STATE
 - Current time: ${timeStr}
@@ -573,7 +577,7 @@ async function ollamaChat(
       type: "function",
       function: {
         name: "run_agent_capability",
-        description: "Run one of 50 built-in agentic capabilities. Capabilities include: smart_linking, auto_summarize, detect_patterns, rescue_orphans, morning_routine, evening_review, normalize_tags, detect_duplicates, productivity_metrics, and many more. Use this when user asks for specific intelligent operations.",
+        description: "Run one of 60 built-in agentic capabilities. Capabilities include: smart_linking, auto_summarize, detect_patterns, rescue_orphans, morning_routine, evening_review, normalize_tags, detect_duplicates, productivity_metrics, generate_shareable_report, create_presentation, detect_learning_progress, suggest_review_queue, generate_mind_map, detect_pii, backup_vault, and many more. Use this when user asks for specific intelligent operations.",
         parameters: {
           type: "object",
           properties: {
@@ -900,10 +904,10 @@ export async function ask(
             let capResult: string;
             // Handle capabilities with different signatures
             if (capability === "apply_template" && capArgs?.fileId && capArgs?.templateType) {
-              capResult = await capFunc(capArgs.fileId, capArgs.templateType);
+              capResult = await (capFunc as any)(capArgs.fileId, capArgs.templateType);
             } else if (capArgs && Object.keys(capArgs).length > 0) {
               const firstArg = Object.values(capArgs)[0];
-              capResult = await capFunc(firstArg as any);
+              capResult = await (capFunc as any)(firstArg);
             } else {
               capResult = await (capFunc as any)();
             }
